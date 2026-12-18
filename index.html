@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Art by Zi</title>
+<meta name="description" content="Paintings by Elizabeth Novak, who signs her work Zi. Multi-media acrylic collage: browse the gallery, read the artist statement and make an inquiry.">
+<meta name="theme-color" content="#121010">
+<meta property="og:title" content="Art by Zi">
+<meta property="og:description" content="Multi-media acrylic collage by Elizabeth Novak.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5"/>
+    </filter>
+    <symbol id="zi" viewBox="0 0 130 100">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough)">
+        <path d="M17 25C38 19 60 21 86 17" stroke-width="9"/>
+        <path d="M86 20C68 40 44 63 21 79" stroke-width="10.5"/>
+        <path d="M15 81C46 76 80 79 105 74" stroke-width="9"/>
+        <path d="M111 47C110 57 110 65 108 74" stroke-width="8"/>
+        <circle cx="112" cy="27" r="5.6" fill="currentColor" stroke="none"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="Art by Zi. Home">
+      <span>Art by</span>
+      <svg class="mark" viewBox="0 0 130 100" aria-hidden="true"><use href="#zi"/></svg>
+    </a>
+    <nav aria-label="Main">
+      <a href="#gallery">Gallery</a>
+      <a href="#statement">Statement</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="home" style="padding:0" aria-label="Introduction">
+  <div class="hbg" id="hbg" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="words" id="words"></div>
+    <div class="dock glass">
+      <div class="thumbs" id="thumbs" role="group" aria-label="Choose painting"></div>
+      <div class="cap">
+        <b id="cap-t"></b><span id="cap-m"></span>
+        <button type="button" id="cap-v">View this painting</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="eyebrow">Available works</p>
+        <h2>Gallery</h2>
+      </div>
+    </div>
+    <div class="wall" id="wall"></div>
+  </div>
+</section>
+
+<section id="statement">
+  <div class="sbg" id="sbg" aria-hidden="true"></div>
+  <div class="wrap spread">
+    <div class="statement glass">
+      <p class="eyebrow">Artist statement</p>
+      <h2>Why do I paint?</h2>
+      <p>My eye and mind perceive the <span class="k k1">patterns</span>, <span class="k k2">rhythms</span> and <span class="k k3">structures</span> of visible and invisible reality. Creating becomes a <span class="k k1">dance</span>, an action, an expression using mind, soul, and body that translates what has been perceived into a visual language. Engaging in this active, creative dance calms and organizes my thoughts and ideas that demand response and expression.</p>
+      <p>What is reality? Electronic pulses hold <span class="k k2">creation</span> together and build up patterns. I see, touch and hold these patterns. I begin to understand so that I can start to communicate and celebrate in a small way all that is true and <span class="k k3">beautiful</span>. Sometimes, I succeed and the joy is immense. Sometimes I fail and the despair is haunting.</p>
+      <p>So, I walk amongst the trees and see the way a leaf is attached to a stem between other leaves. That relationship can be expressed as a mathematical relationship. That beauty points to the Great Creator, the One who made it all.</p>
+      <p class="close">I must go to the studio and paint again.</p>
+      <div class="sign">
+        <svg class="mark" viewBox="0 0 130 100" role="img" aria-label="Zi, the artist's signature"><use href="#zi"/></svg>
+        <div class="nm">Elizabeth Novak</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap contact">
+    <div>
+      <p class="eyebrow">Inquiries</p>
+      <h2>Contact</h2>
+      <p>Interested in a painting, a commission or a studio visit? Send a note to Elizabeth Novak and say which piece caught your eye.</p>
+      <dl id="details"></dl>
+    </div>
+    <form id="form" novalidate>
+      <label for="f-name">Your name<input id="f-name" autocomplete="name"></label>
+      <label for="f-email">Your email<input id="f-email" type="email" autocomplete="email"></label>
+      <label for="f-piece">Painting<select id="f-piece"></select></label>
+      <label for="f-msg">Message<textarea id="f-msg" placeholder="I would like to know more about this painting."></textarea></label>
+      <div class="btns"><button class="btn fill" type="submit" id="send">Copy my inquiry</button></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="note" id="formnote"></p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; <span id="yr"></span> Art by Zi. All artwork shown is the artist's own.</span>
+    <svg class="mark" viewBox="0 0 130 100" aria-hidden="true"><use href="#zi"/></svg>
+    <a href="#home">Back to top</a>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Painting detail">
+  <button class="btn x" id="lb-x" aria-label="Close">&times;</button>
+  <div class="stage"><img id="lb-img" alt=""></div>
+  <aside>
+    <h3 id="lb-title"></h3>
+    <div class="meta" id="lb-meta"></div>
+    <div class="price" id="lb-price"></div>
+    <div class="ctl">
+      <button class="btn" id="lb-prev" aria-label="Previous painting">&larr; Prev</button>
+      <button class="btn" id="lb-next" aria-label="Next painting">Next &rarr;</button>
+      <button class="btn fill" id="lb-ask">Inquire about this piece</button>
+    </div>
+  </aside>
+</div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/artworks.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>
