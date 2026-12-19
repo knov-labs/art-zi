@@ -18,33 +18,82 @@ python3 -m http.server 8000
 
 ## Where things live
 
+The site is a shell; its content is data. At page load it reads `content/site.json` and the
+images in `content/img/`, so changing content never needs a rebuild.
+
 | To change | Edit |
 | --- | --- |
-| Email, Instagram, location | `assets/js/config.js` |
-| Artworks, titles, sizes, prices, landing words | `assets/js/artworks.js` |
-| Artist statement text, section copy | `index.html` |
+| Works, prices, sold, statement, email, Instagram, location, form endpoint | `content/site.json` (use `tools/content.py`, below) |
+| Painting images | `content/img/<id>.jpg` |
+| Where content is read from | `contentUrl` in `assets/js/config.js` (empty means this site's own `content/`) |
 | Colors, fonts, spacing | tokens at the top of `assets/css/styles.css` |
-| Painting images | `img/<id>.jpg` (the `id` in `artworks.js`) |
 
-To add a painting: drop `img/<id>.jpg` in place and add one entry to `assets/js/artworks.js`. Set `w` and `h` to the image's pixel size.
+Live content is kept in a private S3 bucket behind CloudFront (`infra/content-stack.yml`),
+separate from the site. The `content/` folder in this repo is the starting copy and the fallback
+if the bucket cannot be reached.
 
-## Deploy to GitHub Pages
+### Updating content
 
-1. Create the repo and push `main`.
-2. In the repo, go to Settings > Pages and set Source to "GitHub Actions".
-3. The included workflow (`.github/workflows/pages.yml`) publishes the site on every push to `main`.
+```sh
+export ARTZI_BUCKET=<bucket name from the stack outputs>   # uses the art-zi profile
+```
 
-Any static host works too (Netlify, Cloudflare Pages, Vercel): publish the repo root, no build command.
+**Gallery**
+```sh
+tools/content.py list
+tools/content.py add --image ~/Desktop/new.jpg --title "Title" --size "24 by 36 inches" --price '$600'
+tools/content.py edit sarasavanam --sold          # or --unsold, --price, --title ...
+tools/content.py replace-image sarasavanam --image ~/Desktop/better.jpg
+tools/content.py move fecundity 1
+tools/content.py remove sarasavanam
+```
 
-## Known gaps in this first version
+**Artist statement**
+```sh
+tools/content.py statement show
+tools/content.py statement set --file statement.txt   # paragraphs separated by a blank line
+tools/content.py statement set --heading "Why do I paint?" --closing "..." --signature "..."
+```
+Wrap a word as `{k1|word}`, `{k2|word}` or `{k3|word}` to give it the coloured highlight.
 
-- **Contact details are blank.** Add email, Instagram and location in `assets/js/config.js`.
-- **The inquiry form cannot send mail by itself.** A static site has no server, so it copies the inquiry text. To make it send, connect a form service (Formspree, Netlify Forms, a Cloudflare Worker) and post to it from the submit handler in `assets/js/main.js`.
-- **Image resolution.** Most images are 400 to 640 pixels wide, so they look soft when shown full screen. Higher-resolution photos (about 2500 pixels on the long edge) will sharpen the landing page and viewer. Only *Dionysus' Garden* is large enough today.
-- **Signature mark.** The "Zi" logo is a vector redraw of the Z in the lower right of *Sarasavanam*, not a scan of her signature. Replace the `#zi` symbol in `index.html` (and `assets/favicon.svg`) once there is a clean signature scan to trace.
-- **Titles to confirm:** "Getting Jiggy with It" (matches the filename) and "Dionysus' Garden".
+**Works in the top banner and behind the statement**
+```sh
+tools/content.py featured set fecundity sarasavanam dionysus-garden   # in this order
+tools/content.py featured add let-the-earth-sprout --position 2
+tools/content.py featured remove fecundity
+tools/content.py featured all                                          # use every work
+```
+
+**Search and sharing text** (the page title, description, social preview and structured data)
+```sh
+tools/content.py seo show
+tools/content.py set seo.description "..."          # up to 320 characters
+tools/content.py seo keywords "acrylic collage, Louisiana artist"
+tools/content.py set seo.siteUrl https://her-domain.example   # once the domain is known
+```
+
+Other text: `set site.instagram "@handle"`, `set site.location "..."`, `set contact.intro "..."`,
+`set site.formEndpoint https://formspree.io/f/<id>`. Her email address is deliberately not on the page;
+the inquiry form delivers messages to it through the form service.
+
+Images are converted to JPEG, scaled to 2400 px at most, rotated upright and stripped of location
+and camera data. `ARTZI_LOCAL_DIR=<folder>` writes to a folder instead of S3 (for trying things out).
+`tools/content-selftest.sh <photo.jpg>` tests the tool.
+
+## Hosting
+
+The site shell is a static page hosted on AWS Amplify (built from `main`, previews per pull request).
+Any static host works: publish the repo root, no build command. Content does not go through the
+host at all; see `infra/content-stack.yml`.
+
+## Known gaps
+
+- **The inquiry form is off until `site.formEndpoint` is set** (a Formspree form that forwards to the artist).
+- **Image resolution.** Most images are 400 to 640 pixels wide, so they look soft when shown full screen. Photos of about 2500 pixels on the long edge will sharpen the landing page and viewer.
+- **The page text is drawn by JavaScript.** Search engines that run it see everything; link previews (Facebook, iMessage) read only the fixed tags in `index.html`, so they show the generic title until a build step bakes the SEO fields in.
+- **Signature mark.** The "Zi" logo is a vector redraw of the Z in the lower right of *Sarasavanam*; replace the `#zi` symbol in `index.html` (and `assets/favicon.svg`) with a clean scan.
+- **Titles to confirm:** "Getting Jiggy with It" and "Dionysus' Garden".
 - Fonts load from Google Fonts. Self-host them if you want no third-party requests.
-- Social preview image (`og:image`) is not set yet; it needs an absolute URL once the domain is known.
 
 ## Rights
 
