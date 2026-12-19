@@ -9,6 +9,11 @@ Parameters:
     Type: String
     Default: hello@art-zi.com
     Description: The one address for everything. Inquiries are sent from it and to it (SES signs mail for its whole domain; Cloudflare Email Routing forwards it to the artist's inbox).
+  Pepper:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Random secret that keys the visitor hash used for rate limits. Generate with openssl rand -hex 16; changing it only resets the counters.
   AllowedOrigins:
     Type: CommaDelimitedList
     Default: "https://art-zi.com,https://www.art-zi.com,https://main.d2kli8mcsq4zjj.amplifyapp.com"
@@ -74,12 +79,13 @@ Resources:
           RECIPIENT: !Ref Mailbox
           SENDER: !Sub "Art by Zi <${Mailbox}>"
           TABLE: !Ref Limits
+          PEPPER: !Ref Pepper
           DAILY_LIMIT: "30"
           HOURLY_PER_VISITOR: "4"
           ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
       Code:
         ZipFile: |
-          import hashlib, json, os, re, time, boto3
+          import hashlib, hmac, ipaddress, json, os, re, time, boto3
 
           ses = boto3.client("ses")
           ddb = boto3.client("dynamodb")
@@ -98,12 +104,15 @@ Resources:
               try:
                   r = ddb.update_item(
                       TableName=os.environ["TABLE"], Key={"k": {"S": key}},
-                      UpdateExpression="ADD n :one SET ttl = if_not_exists(ttl, :t)",
+                      UpdateExpression="ADD #n :one SET #t = if_not_exists(#t, :t)",
+                      ExpressionAttributeNames={"#n": "n", "#t": "ttl"},
                       ExpressionAttributeValues={":one": {"N": "1"}, ":t": {"N": str(int(time.time()) + ttl)}},
                       ReturnValues="UPDATED_NEW")
                   return int(r["Attributes"]["n"]["N"]) > limit
               except Exception as e:
-                  print("limit check failed:", type(e).__name__)
+                  # Fails open on purpose: the SES daily cap still bounds abuse, and a broken limiter should
+                  # not silently turn away the artist's real inquiries. The line is searchable in the logs.
+                  print("LIMITER_ERROR:", type(e).__name__, str(e)[:200])
                   return False
 
 
@@ -133,7 +142,15 @@ Resources:
               if not EMAIL.match(v["email"]) or not v["message"]:
                   return reply(400, {"ok": False}, origin)
               ip = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "")
-              who = hashlib.sha256(ip.encode()).hexdigest()[:16]  # the address itself is never stored
+              # IPv6 visitors get a whole /64, so rotating within their own range does not dodge the limit.
+              try:
+                  a = ipaddress.ip_address(ip)
+                  ip = str(ipaddress.ip_network(ip + "/64", strict=False)) if a.version == 6 else ip
+              except ValueError:
+                  pass
+              # Keyed hash: the stored value is pseudonymous, cannot be reversed without the stack's pepper,
+              # and expires after two hours.
+              who = hmac.new(os.environ["PEPPER"].encode(), ip.encode(), hashlib.sha256).hexdigest()[:16]
               hour = time.strftime("%Y%m%d%H", time.gmtime())
               if over("v#%s#%s" % (who, hour), int(os.environ["HOURLY_PER_VISITOR"]), 7200) or \
                  over("d#" + time.strftime("%Y%m%d", time.gmtime()), int(os.environ["DAILY_LIMIT"]), 172800):
