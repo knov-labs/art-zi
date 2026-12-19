@@ -21,6 +21,14 @@ Resources:
       EmailIdentity: !Select [1, !Split ["@", !Ref Mailbox]]
       DkimAttributes: {SigningEnabled: true}
 
+  Limits:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: k, AttributeType: S}]
+      KeySchema: [{AttributeName: k, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+
   LogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -45,6 +53,9 @@ Resources:
                   - "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${Domain}"
                   - Domain: !Select [1, !Split ["@", !Ref Mailbox]]
               - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt Limits.Arn
+              - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub "${LogGroup.Arn}:*"
 
@@ -62,12 +73,16 @@ Resources:
         Variables:
           RECIPIENT: !Ref Mailbox
           SENDER: !Sub "Art by Zi <${Mailbox}>"
+          TABLE: !Ref Limits
+          DAILY_LIMIT: "30"
+          HOURLY_PER_VISITOR: "4"
           ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
       Code:
         ZipFile: |
-          import json, os, re, boto3
+          import hashlib, json, os, re, time, boto3
 
           ses = boto3.client("ses")
+          ddb = boto3.client("dynamodb")
           ALLOWED = [o.strip() for o in os.environ["ALLOWED_ORIGINS"].split(",") if o.strip()]
           MAX = {"name": 120, "email": 200, "painting": 200, "message": 4000}
           EMAIL = re.compile(r"^[^@\s,;<>\"]+@[^@\s,;<>\"]+\.[^@\s,;<>\"]+$")
@@ -76,6 +91,20 @@ Resources:
           def reply(code, body, origin=None):
               # The function URL adds the CORS headers from its own configuration.
               return {"statusCode": code, "headers": {"Content-Type": "application/json"}, "body": json.dumps(body)}
+
+
+          def over(key, limit, ttl):
+              """Count one use of key; True once it has gone past limit. Fails open if the table is down."""
+              try:
+                  r = ddb.update_item(
+                      TableName=os.environ["TABLE"], Key={"k": {"S": key}},
+                      UpdateExpression="ADD n :one SET ttl = if_not_exists(ttl, :t)",
+                      ExpressionAttributeValues={":one": {"N": "1"}, ":t": {"N": str(int(time.time()) + ttl)}},
+                      ReturnValues="UPDATED_NEW")
+                  return int(r["Attributes"]["n"]["N"]) > limit
+              except Exception as e:
+                  print("limit check failed:", type(e).__name__)
+                  return False
 
 
           def one_line(s):
@@ -103,6 +132,12 @@ Resources:
                   v[k] = x.strip()
               if not EMAIL.match(v["email"]) or not v["message"]:
                   return reply(400, {"ok": False}, origin)
+              ip = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "")
+              who = hashlib.sha256(ip.encode()).hexdigest()[:16]  # the address itself is never stored
+              hour = time.strftime("%Y%m%d%H", time.gmtime())
+              if over("v#%s#%s" % (who, hour), int(os.environ["HOURLY_PER_VISITOR"]), 7200) or \
+                 over("d#" + time.strftime("%Y%m%d", time.gmtime()), int(os.environ["DAILY_LIMIT"]), 172800):
+                  return reply(429, {"ok": False}, origin)
               subject = "Art by Zi inquiry" + (": " + one_line(v["painting"]) if v["painting"] else "")
               text = "Painting: %s\nFrom: %s <%s>\n\n%s\n" % (
                   one_line(v["painting"]) or "General question", one_line(v["name"]) or "(no name)", v["email"], v["message"])
