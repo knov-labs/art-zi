@@ -73,7 +73,7 @@ tools/content.py set seo.siteUrl https://her-domain.example   # once the domain 
 ```
 
 Other text: `set site.instagram "@handle"`, `set site.location "..."`, `set contact.intro "..."`,
-`set site.formEndpoint <FormUrl from the art-zi-forms stack>`. The only address on the page is none: inquiries are posted to a Lambda
+`set site.formEndpoint <FormUrl from the art-zi-forms stack>`. No address is shown on the page: inquiries are posted to a Lambda
 function (`infra/forms-stack.yml`) that emails `hello@art-zi.com`, which Cloudflare Email Routing forwards to the artist.
 
 Images are converted to JPEG, scaled to 2400 px at most, rotated upright and stripped of location
