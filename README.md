@@ -73,8 +73,8 @@ tools/content.py set seo.siteUrl https://her-domain.example   # once the domain 
 ```
 
 Other text: `set site.instagram "@handle"`, `set site.location "..."`, `set contact.intro "..."`,
-`set site.formEndpoint https://formspree.io/f/<id>`. Her email address is deliberately not on the page;
-the inquiry form delivers messages to it through the form service.
+`set site.formEndpoint <FormUrl from the art-zi-forms stack>`. The only address on the page is none: inquiries are posted to a Lambda
+function (`infra/forms-stack.yml`) that emails `hello@art-zi.com`, which Cloudflare Email Routing forwards to the artist.
 
 Images are converted to JPEG, scaled to 2400 px at most, rotated upright and stripped of location
 and camera data. `ARTZI_LOCAL_DIR=<folder>` writes to a folder instead of S3 (for trying things out).
@@ -88,7 +88,7 @@ host at all; see `infra/content-stack.yml`.
 
 ## Known gaps
 
-- **The inquiry form is off until `site.formEndpoint` is set** (a Formspree form that forwards to the artist).
+- **The inquiry form is off until `site.formEndpoint` is set** (the `art-zi-forms` stack's FormUrl; needs the SES domain verified and Email Routing for hello@art-zi.com).
 - **Image resolution.** Most images are 400 to 640 pixels wide, so they look soft when shown full screen. Photos of about 2500 pixels on the long edge will sharpen the landing page and viewer.
 - **The page text is drawn by JavaScript.** Search engines that run it see everything; link previews (Facebook, iMessage) read only the fixed tags in `index.html`, so they show the generic title until a build step bakes the SEO fields in.
 - **Signature mark.** The "Zi" logo is a vector redraw of the Z in the lower right of *Sarasavanam*; replace the `#zi` symbol in `index.html` (and `assets/favicon.svg`) with a clean scan.

@@ -189,7 +189,7 @@ function row(k,v){det.appendChild(el("div","","<dt>"+k+"</dt><dd>"+esc(v)+"</dd>
 if(CONTACT.instagram)row("Instagram",CONTACT.instagram);
 if(CONTACT.location)row("Studio",CONTACT.location);
 if(!det.children.length)det.hidden=true;
-var EP=/^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+$/.test(CONTACT.formEndpoint||"")?CONTACT.formEndpoint:"";
+var EP=/^https:\/\/[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws\/?$/.test(CONTACT.formEndpoint||"")?CONTACT.formEndpoint:"";
 $("#send").textContent="Send inquiry";
 $("#formnote").textContent=EP?"Your message goes straight to the artist. Your email is used only to reply.":"The inquiry form is being switched on and will be open shortly.";
 if(!EP)$("#send").disabled=true;
