@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Art by Zi inquiry form. A Lambda function URL receives the form post and emails it to the studio address
+  through Amazon SES, so visitors' names, addresses and messages stay in this AWS account.
+  Nothing else lives here: delete the stack to remove it, or recreate it in another account.
+
+Parameters:
+  Mailbox:
+    Type: String
+    Default: hello@art-zi.com
+    Description: The one address for everything. Inquiries are sent from it and to it (SES signs mail for its whole domain; Cloudflare Email Routing forwards it to the artist's inbox).
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "https://art-zi.com,https://www.art-zi.com,https://main.d2kli8mcsq4zjj.amplifyapp.com"
+    Description: Sites allowed to post to the form. Anything else is refused.
+
+Resources:
+  DomainIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Select [1, !Split ["@", !Ref Mailbox]]
+      DkimAttributes: {SigningEnabled: true}
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-handler"
+      RetentionInDays: 14
+
+  HandlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: "sts:AssumeRole"}
+      Policies:
+        - PolicyName: send-and-log
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: !Sub
+                  - "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${Domain}"
+                  - Domain: !Select [1, !Split ["@", !Ref Mailbox]]
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${LogGroup.Arn}:*"
+
+  Handler:
+    Type: AWS::Lambda::Function
+    DependsOn: LogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-handler"
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt HandlerRole.Arn
+      Timeout: 10
+      MemorySize: 128
+      Environment:
+        Variables:
+          RECIPIENT: !Ref Mailbox
+          SENDER: !Sub "Art by Zi <${Mailbox}>"
+          ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
+      Code:
+        ZipFile: |
+          import json, os, re, boto3
+
+          ses = boto3.client("ses")
+          ALLOWED = [o.strip() for o in os.environ["ALLOWED_ORIGINS"].split(",") if o.strip()]
+          MAX = {"name": 120, "email": 200, "painting": 200, "message": 4000}
+          EMAIL = re.compile(r"^[^@\s,;<>\"]+@[^@\s,;<>\"]+\.[^@\s,;<>\"]+$")
+
+
+          def reply(code, body, origin=None):
+              # The function URL adds the CORS headers from its own configuration.
+              return {"statusCode": code, "headers": {"Content-Type": "application/json"}, "body": json.dumps(body)}
+
+
+          def one_line(s):
+              return re.sub(r"[\r\n\t]+", " ", s).strip()
+
+
+          def handler(event, context):
+              # CORS is answered by the function URL itself; this is the second check.
+              origin = (event.get("headers") or {}).get("origin", "")
+              if origin not in ALLOWED:
+                  return reply(403, {"ok": False})
+              try:
+                  d = json.loads(event.get("body") or "{}")
+              except ValueError:
+                  return reply(400, {"ok": False}, origin)
+              if not isinstance(d, dict):
+                  return reply(400, {"ok": False}, origin)
+              if d.get("_gotcha"):  # a bot filled the hidden field: pretend it worked
+                  return reply(200, {"ok": True}, origin)
+              v = {}
+              for k, limit in MAX.items():
+                  x = d.get(k, "")
+                  if not isinstance(x, str) or len(x) > limit:
+                      return reply(400, {"ok": False}, origin)
+                  v[k] = x.strip()
+              if not EMAIL.match(v["email"]) or not v["message"]:
+                  return reply(400, {"ok": False}, origin)
+              subject = "Art by Zi inquiry" + (": " + one_line(v["painting"]) if v["painting"] else "")
+              text = "Painting: %s\nFrom: %s <%s>\n\n%s\n" % (
+                  one_line(v["painting"]) or "General question", one_line(v["name"]) or "(no name)", v["email"], v["message"])
+              try:
+                  ses.send_email(
+                      Source=os.environ["SENDER"],
+                      Destination={"ToAddresses": [os.environ["RECIPIENT"]]},
+                      ReplyToAddresses=[v["email"]],
+                      Message={"Subject": {"Data": subject[:200], "Charset": "UTF-8"},
+                               "Body": {"Text": {"Data": text, "Charset": "UTF-8"}}})
+              except Exception as e:  # the message itself is never logged
+                  print("send failed:", type(e).__name__)
+                  return reply(502, {"ok": False}, origin)
+              return reply(200, {"ok": True}, origin)
+
+  HandlerUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt Handler.Arn
+      AuthType: NONE
+      Cors:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  UrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Handler
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  UrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Handler
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  FormUrl:
+    Description: Set as site.formEndpoint.
+    Value: !GetAtt HandlerUrl.FunctionUrl
+  DkimRecords:
+    Description: Add these three CNAMEs in DNS (name -> value) so SES can sign mail from the domain.
+    Value: !Join
+      - " | "
+      - - !Sub "${DomainIdentity.DkimDNSTokenName1} -> ${DomainIdentity.DkimDNSTokenValue1}"
+        - !Sub "${DomainIdentity.DkimDNSTokenName2} -> ${DomainIdentity.DkimDNSTokenValue2}"
+        - !Sub "${DomainIdentity.DkimDNSTokenName3} -> ${DomainIdentity.DkimDNSTokenValue3}"
