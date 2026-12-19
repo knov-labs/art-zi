@@ -164,3 +164,6 @@ footer .mark{width:2.6rem;height:2.1rem}
   .word span,.phrase{transition-delay:0s!important;transform:none!important;filter:none!important}
   .piece img,.tile i{transition:none}
 }
+
+/* shown only if neither the content store nor the repo copy of site.json could be read */
+.nocontent body::before{content:"Art by Zi is unavailable right now. Please try again shortly.";display:block;padding:40vh 24px 0;text-align:center;color:#f3ece0;font:400 1.1rem/1.5 'Hanken Grotesk',system-ui,sans-serif}

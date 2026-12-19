@@ -1,7 +1,3 @@
-/* Site settings. Fill these in and they appear in the Contact section.
-   Anything left empty stays hidden. */
-window.CONTACT={
-  email: "",       // e.g. "hello@example.com"
-  instagram: "",   // e.g. "@artbyzi"
-  location: ""     // e.g. "Alexandria, VA"
-};
+/* Where the site reads its content (site.json and the painting images) from.
+   Empty means the copy in this repo (content/). Set by infra/content-stack.yml's ContentUrl output. */
+window.SITE={ contentUrl: "https://d301k9zzvpvtzc.cloudfront.net/" };

@@ -49,6 +49,7 @@
 </header>
 
 <main>
+<noscript><p style="position:relative;z-index:5;max-width:40rem;margin:6rem auto 0;padding:0 16px;color:#f3ece0;font:400 1rem/1.6 system-ui,sans-serif">Art by Zi shows original multi-media acrylic collage paintings by Elizabeth Novak of Covington, Louisiana. Please turn on JavaScript to see the gallery, the artist statement and the inquiry form.</p></noscript>
 <section class="hero" id="home" style="padding:0" aria-label="Introduction">
   <div class="hbg" id="hbg" aria-hidden="true"></div>
   <div class="wrap">
@@ -80,14 +81,11 @@
   <div class="wrap spread">
     <div class="statement glass">
       <p class="eyebrow">Artist statement</p>
-      <h2>Why do I paint?</h2>
-      <p>My eye and mind perceive the <span class="k k1">patterns</span>, <span class="k k2">rhythms</span> and <span class="k k3">structures</span> of visible and invisible reality. Creating becomes a <span class="k k1">dance</span>, an action, an expression using mind, soul, and body that translates what has been perceived into a visual language. Engaging in this active, creative dance calms and organizes my thoughts and ideas that demand response and expression.</p>
-      <p>What is reality? Electronic pulses hold <span class="k k2">creation</span> together and build up patterns. I see, touch and hold these patterns. I begin to understand so that I can start to communicate and celebrate in a small way all that is true and <span class="k k3">beautiful</span>. Sometimes, I succeed and the joy is immense. Sometimes I fail and the despair is haunting.</p>
-      <p>So, I walk amongst the trees and see the way a leaf is attached to a stem between other leaves. That relationship can be expressed as a mathematical relationship. That beauty points to the Great Creator, the One who made it all.</p>
-      <p class="close">I must go to the studio and paint again.</p>
+      <h2 id="stmt-h">Why do I paint?</h2>
+      <div id="stmt-body"></div>
       <div class="sign">
         <svg class="mark" viewBox="0 0 130 100" role="img" aria-label="Zi, the artist's signature"><use href="#zi"/></svg>
-        <div class="nm">Elizabeth Novak</div>
+        <div class="nm" id="stmt-sig">Elizabeth Novak</div>
       </div>
     </div>
   </div>
@@ -98,7 +96,7 @@
     <div>
       <p class="eyebrow">Inquiries</p>
       <h2>Contact</h2>
-      <p>Interested in a painting, a commission or a studio visit? Send a note to Elizabeth Novak and say which piece caught your eye.</p>
+      <p id="contact-intro">Interested in a painting, a commission or a studio visit? Send a note to Elizabeth Novak and say which piece caught your eye.</p>
       <dl id="details"></dl>
     </div>
     <form id="form" novalidate>
@@ -106,6 +104,7 @@
       <label for="f-email">Your email<input id="f-email" type="email" autocomplete="email"></label>
       <label for="f-piece">Painting<select id="f-piece"></select></label>
       <label for="f-msg">Message<textarea id="f-msg" placeholder="I would like to know more about this painting."></textarea></label>
+      <input id="f-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0">
       <div class="btns"><button class="btn fill" type="submit" id="send">Copy my inquiry</button></div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
       <p class="note" id="formnote"></p>
@@ -137,7 +136,6 @@
   </aside>
 </div>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/artworks.js"></script>
 <script src="assets/js/main.js"></script>
 </body>
 </html>
